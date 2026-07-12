@@ -42,6 +42,8 @@ GitHub provides additional documentation on [forking a repository](https://help.
 
 ## Tips for Modifying the Source Code
 
+- **Working with an AI assistant?** Start from [`AGENTS.md`](./AGENTS.md), which documents the non-obvious structure of this monorepo (7-member `uv` workspace, dynamic versioning via `core/_setup_utils.py`, inter-package dependency edges). Each package has a nested `AGENTS.md` (e.g. [`tabular/AGENTS.md`](./tabular/AGENTS.md)), and machine-readable stats live under [`./.agents/`](./.agents/) (`dependency_graph.json`, `packages.json`, `api_surface.json`, `entry_points.json`). Refresh them with `python3 .agents/analyze.py` after any structural change.
+
 - Install the package from source. The quickest path is the uv workspace: `git clone` the repo and run `uv sync --all-extras` from the root (installs all `autogluon.*` packages editable). See [Installing from source](./docs/install-from-source.md) for details and options. Alternatively, follow [these instructions](https://auto.gluon.ai/dev/install.html) and select the *Source* option from the installation preferences.
 
 - We recommend developing on Linux as this is the primary OS we develop on and is the primary OS used by our users. We also support Windows and MacOS. Try to avoid introducing changes that will only work on a particular OS. Changes to existing code that improve cross-platform compatibility are most welcome!

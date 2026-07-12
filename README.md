@@ -15,7 +15,7 @@
 [![Continuous Integration](https://github.com/autogluon/autogluon/actions/workflows/continuous_integration.yml/badge.svg)](https://github.com/autogluon/autogluon/actions/workflows/continuous_integration.yml)
 [![Platform Tests](https://github.com/autogluon/autogluon/actions/workflows/platform_tests-command.yml/badge.svg?event=schedule)](https://github.com/autogluon/autogluon/actions/workflows/platform_tests-command.yml)
 
-[Installation](https://auto.gluon.ai/stable/install.html) | [Documentation](https://auto.gluon.ai/stable/index.html) | [Release Notes](https://auto.gluon.ai/stable/whats_new/index.html)
+[Installation](https://auto.gluon.ai/stable/install.html) | [Documentation](https://auto.gluon.ai/stable/index.html) | [Release Notes](https://auto.gluon.ai/stable/whats_new/index.html) | [For AI Agents](./AGENTS.md)
 
 </div>
 
@@ -101,6 +101,10 @@ If you use AutoGluon in a scientific publication, please refer to our [citation 
 ## :wave: How to get involved
 
 We are actively accepting code contributions to the AutoGluon project. If you are interested in contributing to AutoGluon, please read the [Contributing Guide](https://github.com/autogluon/autogluon/blob/master/CONTRIBUTING.md) to get started.
+
+### 🤖 For AI coding agents
+
+AutoGluon is a 7-member monorepo with non-obvious wiring (a dynamic version source, a cyclic inter-package dependency edge, namespace-package layout). If you are using an AI coding assistant (Claude Code, Copilot, Cursor, etc.) to work on this repo, point it at [`AGENTS.md`](./AGENTS.md) — a concise, AST-derived map of the workspace — plus the machine-readable assets under [`./.agents/`](./.agents/). Each package also has its own nested `AGENTS.md` (e.g. [`tabular/AGENTS.md`](./tabular/AGENTS.md)). Regenerate them with `python3 .agents/analyze.py` after structural changes.
 
 ## :classical_building: License
 
