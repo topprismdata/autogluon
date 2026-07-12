@@ -1,134 +1,131 @@
 # AGENTS.md
 
-> This file is for AI coding agents. It is a concise map of the repo so you can
-> navigate, build, test, and edit AutoGluon without reading every README first.
-> Humans: see [README.md](./README.md) and [CONTRIBUTING.md](./CONTRIBUTING.md).
+> **Purpose.** This file and the `.agents/` directory give AI coding agents a
+> machine-verified map of this repository — derived from AST analysis, not
+> hand-written prose. It exists because AutoGluon's structure is *invisible*
+> from the root layout and contains several non-obvious traps.
+>
+> **Methodology.** Progressive disclosure (Anthropic context-engineering
+> guidance): this root file is a concise index. Each package has its own nested
+> `AGENTS.md` with detail. Machine-readable artifacts live under `.agents/`.
+>
+> **For humans:** see [README.md](./README.md), [CONTRIBUTING.md](./CONTRIBUTING.md).
 
-## What this project is
+## What AutoGluon is
 
-AutoGluon is an AutoML toolkit by AWS. It trains high-accuracy ML / DL models
-on **tabular**, **time series**, **image/text/multimodal** data with a few lines
-of code. Python 3.10–3.13, Apache-2.0.
+An AutoML toolkit (AWS) that trains high-accuracy ML/DL models on **tabular**,
+**time-series**, and **multimodal** (image/text) data. Python 3.10–3.13, Apache-2.0.
 
-## Repo layout — it is a uv workspace monorepo
+## Critical fact #1 — this is a 7-member `uv` workspace monorepo
 
-AutoGluon is **NOT** a single package. The root `pyproject.toml` declares a
-`[tool.uv.workspace]` with **7 members**, each an independently-publishable
-PEP 621 package living in its own top-level directory:
+The root is **NOT** a single package. Six top-level directories are each
+independently-publishable PEP 621 packages, plus a meta-package:
+
+| Package dir | Imports as | Public entry point(s) | Detail |
+|-------------|-----------|------------------------|--------|
+| `common/`    | `autogluon.common`    | `Space` (HPO types) | [`common/AGENTS.md`](./common/AGENTS.md) |
+| `core/`      | `autogluon.core`      | base `AbstractTrainer`/`Learner`, Ray HPO | [`core/AGENTS.md`](./core/AGENTS.md) |
+| `features/`  | `autogluon.features`  | feature generators | [`features/AGENTS.md`](./features/AGENTS.md) |
+| `multimodal/`| `autogluon.multimodal`| **`MultiModalPredictor`** | [`multimodal/AGENTS.md`](./multimodal/AGENTS.md) |
+| `tabular/`   | `autogluon.tabular`   | **`TabularPredictor`** | [`tabular/AGENTS.md`](./tabular/AGENTS.md) |
+| `timeseries/`| `autogluon.timeseries`| **`TimeSeriesPredictor`**, `TimeSeriesDataFrame` | [`timeseries/AGENTS.md`](./timeseries/AGENTS.md) |
+| `autogluon/` | `autogluon`           | meta-package (depends on all above) | — |
+
+**Layout convention:** source lives at `<pkg>/src/autogluon/<pkg>/`, tests at `<pkg>/tests/`.
+Never edit code in the top-level `autogluon/` dir — it's packaging only.
+
+## Critical fact #2 — the dependency graph has a cycle
+
+Inter-package `import autogluon.X` edges, measured by AST (full data in
+[`.agents/dependency_graph.json`](./.agents/dependency_graph.json)):
 
 ```
-<module>/                 # one workspace member each
-  pyproject.toml          # build config; version/deps are DYNAMIC (see below)
-  setup.py                # thin wrapper, pulls caps from core/_setup_utils.py
-  src/autogluon/<module>/ # actual importable package (namespace package)
-  tests/                  # pytest suite for this member only
+common ─┬─► core
+        ├─► features
+        └─► tabular, multimodal      ← ⚠ common imports the *upper* packages
+core ───┼─► common, features, tabular
+features► common
+tabular ► common, core, features, multimodal
+timeseries ► common, core, features, tabular
 ```
 
-| Dir | Imports as | What it does |
-|-----|-----------|--------------|
-| `common/`  | `autogluon.common`    | Shared utils, `Space` HPO types |
-| `core/`    | `autogluon.core`      | Base classes, trainer/learner abstractions, **version source of truth** |
-| `features/`| `autogluon.features`  | Feature generators (tabular) |
-| `tabular/` | `autogluon.tabular`   | `TabularPredictor` + models (RF, GBM, NN, etc.) |
-| `timeseries/` | `autogluon.timeseries` | `TimeSeriesPredictor`, Chronos foundation models |
-| `multimodal/` | `autogluon.multimodal` | `MultiModalPredictor` (image/text/Vision-Language) |
-| `autogluon/`  | `autogluon`           | Meta-package that depends on all of the above |
+⚠️ **`common` imports `tabular`/`multimodal`** — a lower-layer package reaching
+into upper layers. If you refactor or move code between packages, expect this
+back-edge; don't "fix" it blindly (it may be type-only or lazy). Verify before
+restructuring.
 
-**Key gotcha:** when editing a module, work under `<module>/src/autogluon/<module>/`,
-never under a top-level `autogluon/` source tree — that meta-dir only holds packaging.
+## Critical fact #3 — versions & dependency caps are dynamic
 
-## Versioning — single source of truth
+- Current version: see **`VERSION`** (e.g. `1.5.1`). `core/.../version.py` exposes `__version__`.
+- Each package's `pyproject.toml` declares `version`/`dependencies` as **`dynamic`**.
+- They are injected at build time by `<pkg>/setup.py`, which reads shared caps
+  from **`core/_setup_utils.py`** — the single source of truth.
+- **Do not hardcode versions or dependency bounds in a member's `pyproject.toml`.**
+  Edit `core/_setup_utils.py` instead.
+- Sibling deps stay local via root `[tool.uv.sources]`; never replace with PyPI pins.
 
-- The current version lives in **`VERSION`** at the repo root (e.g. `1.5.1`).
-- `core/src/autogluon/core/version.py` exposes `__version__`.
-- Per-package `pyproject.toml` files mark `version` as `dynamic` — they do **not**
-  hardcode it. At build time, each `setup.py` reads shared dependency caps from
-  `core/_setup_utils.py`. If you touch version or dependency bounds, edit there.
-
-## Build & install
-
-This repo uses **uv** (the workspace + `uv.lock` are committed).
+## Build / install / test / lint
 
 ```bash
-# Full dev install from source (handles GPU/CPU detection, optional extras):
-./full_install.sh
+# Install (uv is the workspace manager; uv.lock is committed)
+./full_install.sh            # one-shot, detects CPU/GPU
+uv sync --all-extras         # resolve whole workspace from lock
 
-# Or with uv directly:
-uv sync --all-extras            # resolves the whole workspace from uv.lock
-
-# Editable install of one member, e.g. tabular only:
+# Editable install of one member:
 pip install -e tabular/
-```
 
-Install docs are split by OS / install-method (15+ files under `docs/install-*.md`).
-As an agent, default to `docs/install-cpu-pip.md` unless the user needs GPU/conda.
-
-## Tests
-
-Each member has its own `tests/` dir with a `conftest.py`. Run from the member dir:
-
-```bash
-cd tabular && pytest tests/ -x          # this member only
+# Tests — run per member from the member dir:
+cd tabular   && pytest tests/ -x
 cd timeseries && pytest tests/ -x
-```
+# (each member has its own conftest.py + 21–50 test files; see per-package AGENTS.md)
 
-Pytest is the test runner. `-x` stops at first failure (recommended for iteration).
-
-## Linting & formatting
-
-- **Ruff** is the linter/formatter (see root `pyproject.toml` → `[tool.ruff]`).
-  - `line-length = 119`, `target-version = "py310"`
-  - `isort.known-first-party = ["autogluon"]` — sibling imports are first-party.
-- pre-commit hooks are configured in `.pre-commit-config.yaml`.
-- `codespell.yml` runs spell checks in CI.
-
-```bash
-ruff check .          # lint
-ruff format .         # format
+# Lint/format (Ruff, configured in root pyproject.toml):
+ruff check . && ruff format .
 pre-commit run --all-files
 ```
+Ruff: `line-length=119`, `target-version=py310`, `isort.known-first-party=["autogluon"]`.
 
-## CI
+CI gate for contributors: `.github/workflows/continuous_integration.yml`.
 
-Workflows live in `.github/workflows/`. The ones that matter for contributors:
-- `continuous_integration.yml` — main PR gate (lint + tests across modules).
-- `platform_tests-command.yml` — scheduled platform matrix tests.
-- `codeql.yml` / `codeguru-reviewer.yml` — security scans.
+## The three user-facing APIs (signatures extracted from source)
 
-Keep your change green on `continuous_integration.yml` at minimum.
+| Predictor | Location | `.fit()` key params | `.predict()` key params |
+|-----------|----------|---------------------|-------------------------|
+| `TabularPredictor` | `tabular/src/autogluon/tabular/predictor/predictor.py:91` | `train_data, tuning_data, time_limit, presets, hyperparameters` | `data, model, as_pandas, transform_features` |
+| `TimeSeriesPredictor` | `timeseries/src/autogluon/timeseries/predictor.py:34` | `train_data, tuning_data, time_limit, presets, hyperparameters` | `data, known_covariates, model, use_cache` |
+| `MultiModalPredictor` | `multimodal/src/autogluon/multimodal/predictor.py:36` | `train_data, presets, tuning_data, time_limit` | `data, candidate_data, id_mappings, as_pandas` |
 
-## Docs
+Full method lists in each package's `AGENTS.md`.
 
-- Source: `docs/` — **71 markdown + 12 rst** files. API references are `.rst`
-  consumed by Sphinx (`docs/api/*.rst`), tutorials and install guides are `.md`
-  (MkDocs/Material-style). Built site → `https://auto.gluon.ai`.
-- The hosted docs are aimed at humans and contain many image-heavy, badge-laden
-  pages. When an agent needs AutoGluon knowledge, prefer reading the `.md`/`.rst`
-  source in this repo over scraping the rendered HTML.
+## Machine-readable assets (`.agents/`)
 
-## Conventions to respect when editing
+These are generated from AST/static analysis and are the most reliable source
+for programmatic use:
 
-1. **Namespace packages**: imports look like `autogluon.tabular.models...`.
-   When adding a module, place it under the right `<member>/src/autogluon/<member>/`.
-2. **Don't hardcode versions or dependency bounds** in a member's `pyproject.toml`;
-   they're injected by `setup.py` from `core/_setup_utils.py`.
-3. **Sibling deps stay local**: the root `[tool.uv.sources]` maps
-   `autogluon.*` to workspace members, so don't replace them with PyPI pins.
-4. **Match Ruff style** (line length 119, isort first-party = `autogluon`).
-5. **One concern per PR**; follow `.github/PULL_REQUEST_TEMPLATE.md`.
+- [`dependency_graph.json`](./.agents/dependency_graph.json) — inter-package import edges.
+- [`packages.json`](./.agents/packages.json) — per-package stats (file/class/function counts, deps, test counts).
+- [`api_surface.json`](./.agents/api_surface.json) — public classes + top-level functions per package.
+- [`entry_points.json`](./.agents/entry_points.json) — Predictor/Space/data classes with `file:line` locations.
 
-## Quick entry points for common tasks
+## Common-task routing
 
-| Task | Start here |
-|------|-----------|
-| Add a new tabular model | `tabular/src/autogluon/tabular/models/` + registry in `tabular/src/autogluon/tabular/models/__init__.py` |
+| Task | Go to |
+|------|-------|
+| Add a tabular model | `tabular/src/autogluon/tabular/models/` + register in its `__init__.py` |
 | Add a time-series model | `timeseries/src/autogluon/timeseries/models/` |
 | Change default hyperparameters | `tabular/src/autogluon/tabular/configs/` |
-| Modify the public `TabularPredictor` API | `tabular/src/autogluon/tabular/predictor/predictor.py` |
-| Bump version | `VERSION` (+ `core/src/autogluon/core/version.py` is generated) |
+| Modify public `TabularPredictor` API | `tabular/src/autogluon/tabular/predictor/predictor.py` |
+| Bump version | `VERSION` (then `core/.../version.py` is regenerated) |
+| Add docs (tutorials = .md, API refs = .rst/Sphinx) | `docs/` |
 
-## Where humans go for more
+## Editing conventions
 
-- [CONTRIBUTING.md](./CONTRIBUTING.md) — contribution flow, dev setup details.
-- [AWESOME.md](./AWESOME.md) — curated tutorials, talks, ecosystem (large file).
-- [docs/index.md](./docs/index.md) — documentation site root.
+1. Namespace packages: imports are `autogluon.<pkg>.<sub>`. New code goes under `<pkg>/src/autogluon/<pkg>/`.
+2. Don't hardcode versions/deps in member `pyproject.toml` — use `core/_setup_utils.py`.
+3. Keep sibling deps workspace-local (root `[tool.uv.sources]`).
+4. Match Ruff style (119 cols, isort first-party = `autogluon`).
+5. One concern per PR (`.github/PULL_REQUEST_TEMPLATE.md`).
+
+## Where to read more (humans)
+
+[CONTRIBUTING.md](./CONTRIBUTING.md) · [AWESOME.md](./AWESOME.md) · [docs/index.md](./docs/index.md)
