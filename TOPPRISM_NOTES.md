@@ -3,38 +3,45 @@
 `UPSTREAM FORK` · `REFERENCE`
 
 This repository is an upstream fork retained by TopPrism for dependency
-management, evaluation, or architectural reference.
+management, evaluation, or architectural reference. TopPrism does NOT
+present the upstream codebase as an original TopPrism project, and does
+NOT modify the upstream README in a way that obscures original authorship.
 
-## Upstream project
+## Upstream Project
 
--   Project: `autogluon/autogluon`
--   TopPrism does **not** present the upstream codebase as an original
-    TopPrism project.
+-   Upstream: `autogluon/autogluon`
+-   Upstream LICENSE is preserved as committed by GitHub's fork metadata.
+-   All upstream attribution and required notices are kept intact.
 
-## Why TopPrism keeps this fork
+## Why TopPrism Keeps This Fork
 
 Upstream AutoML dependency and reference used in ML workflows.
 
-## TopPrism-specific modifications
+## TopPrism-specific Modifications
 
-Document exact patches here.
+**None.** This fork is retained as an upstream reference / dependency
+mirror. TopPrism has not committed any code-level modifications on top
+of the upstream snapshot. Any TopPrism-specific opinion lives in this
+`TOPPRISM_NOTES.md` file only; the upstream source tree is byte-faithful
+to the upstream fork snapshot.
 
-If there are no meaningful TopPrism-specific modifications, write:
+## Relationship to TopPrism
 
-> **None. This fork is retained as an upstream reference / dependency
-> mirror.**
+Cultivating ML Agent can invoke or learn from AutoML tooling; the AutoGluon codebase remains upstream work.
 
-Do not modify the upstream README in a way that obscures original
-authorship.
+## Optional Use by TopPrism
 
-## How it relates to TopPrism
+Dependency reference for AutoGluon as it appears in TopPrism learning-project case studies.
 
-Cultivating ML Agent can invoke or learn from AutoML tooling; the
-AutoGluon codebase remains upstream work.
+## Sync / Maintenance Status
 
-## Public presentation
+Snapshot retained for evaluation; not actively synced with upstream. The TopPrism `cultivating-ml-agent` repository consumes AutoGluon via PyPI rather than this fork.
 
--   Do not pin this repository.
--   Do not list it as TopPrism Open Evidence.
--   Add GitHub topics: `upstream-fork`, `reference`.
--   Keep upstream attribution and license intact.
+## Public Presentation
+
+-   This repository is NOT pinned on the TopPrism GitHub profile.
+-   This repository is NOT listed as TopPrism Open Evidence.
+-   GitHub Topics include `upstream-fork` and `reference`.
+-   Upstream attribution and LICENSE are kept intact.
+-   Future upstream re-sync, if any, requires manual review of upstream
+    breaking changes before mirroring.
